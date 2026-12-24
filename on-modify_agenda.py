@@ -117,6 +117,10 @@ try:
     if not task_line:
         sys.exit(0)
     task = json.loads(task_line)
+    if not task:
+        # Undo of an add: the new task is {}, and Taskwarrior wants the old one back, or it refuses
+        print(old_line.strip())
+        sys.exit(0)
 except (json.JSONDecodeError, ValueError) as e:
     print(f"[agenda-edate] JSON parse error: {e}", file=sys.stderr)
     if task_line:
