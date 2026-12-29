@@ -10,14 +10,17 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 
 
+HOOKS = ('on-add_zz-agenda.py', 'on-modify_zz-agenda.py', 'on-exit_agenda.sh')
+
+
 @pytest.fixture
 def task(tmp_path):
     hooks = tmp_path / 'hooks'
     hooks.mkdir()
-    for name in ('on-add_agenda.py', 'on-modify_agenda.py'):
+    for name in HOOKS:
         shutil.copy(REPO / name, hooks / name)
     # A hook that comes after it, and does what the hook API says: it returns the new task
-    echo = hooks / 'on-modify_echo.sh'
+    echo = hooks / 'on-modify_zz-echo.sh'
     echo.write_text('#!/bin/sh\nread -r old; read -r new; printf "%s\\n" "$new"\n')
     echo.chmod(0o755)
     rc = tmp_path / 'taskrc'
@@ -70,3 +73,63 @@ def test_check_edate_works_them_all_out_again(task, tmp_path):
     assert got['none']['edate'] == got['none']['due'] and got['stale']['edate'] == got['stale']['due']
     assert 'edate' not in got['left'] and 'edate' not in got['dateless']
     assert not any(t.get('tags') for t in got.values())
+
+
+def test_the_two_hooks_are_one_file():
+    assert (REPO / HOOKS[0]).read_bytes() == (REPO / HOOKS[1]).read_bytes()
+
+
+@pytest.mark.parametrize('dates,field', [
+    (['scheduled:2030-01-20', 'due:2030-01-31', 'wait:2030-01-10'], 'scheduled'), (['due:2030-01-31', 'wait:2030-01-10'], 'due'),
+    (['wait:2030-01-10', 'until:2030-02-10'], 'wait'), (['until:2030-02-10'], 'until')])
+def test_the_rule(task, dates, field):
+    task('add', 'x', *dates)
+    t, = task.export()
+    assert t['edate'] == t[field]
+
+
+def test_dates_another_hook_changes(task, tmp_path):
+    """time-defaults gives a bare date its time of day: ours runs after it."""
+    hook = tmp_path / 'hooks' / 'on-add_time-defaults.py'
+    hook.write_text("#!/usr/bin/env python3\nimport json, sys\nt = json.loads(sys.stdin.readline())\n"
+                    "t['due'] = '20300131T210000Z'\nprint(json.dumps(t))\n")
+    hook.chmod(0o755)
+    task('add', 'x', 'due:2030-01-31')
+    t, = task.export()
+    assert t['edate'] == t['due'] == '20300131T210000Z'
+    assert (tmp_path / 'undo.data').read_text().count('time ') == 1       # no correction at exit
+
+
+builtin = pytest.mark.skipif(not subprocess.run(['task', '--version'], capture_output=True, text=True).stdout.startswith('2.7'),
+                             reason="Taskwarrior's own recurrence is new in 2.7")
+
+
+@builtin
+def test_new_instances(task):
+    def instances():
+        return {t['rindex']: t for t in task.export() if t['status'] in ('pending', 'waiting')}
+    task('add', 'rent', 'due:2030-01-31', 'wait:due-5d', 'r:weekly')
+    assert instances()['1']['edate'] == instances()['1']['due']
+    task('rent', 'done')
+    new = instances()['2']
+    assert new['edate'] == new['due'] != instances().get('1', {}).get('due')
+    task('undo')                                    # the correction, which isn't made again
+    assert instances()['2']['edate'] != new['edate']
+    task('undo')
+    assert list(instances()) == ['1']
+
+
+def test_exit_uses_the_commands_own_files_and_leaves_descriptions_alone(task, tmp_path):
+    """Without agenda.rc there is no edate: nothing may end up in a description."""
+    rc = tmp_path / 'taskrc'
+    task('rc.hooks=off', 'add', 'x', 'due:2030-01-31')
+    line = json.dumps(task.export()[0])
+    rc.write_text(rc.read_text().replace('uda.edate.type=date', ''))
+    env = {**os.environ, 'TASKRC': '/dev/null', 'TASKDATA': str(tmp_path / 'nowhere'), 'HOME': str(tmp_path)}
+    hook = tmp_path / 'hooks' / 'on-exit_agenda.sh'
+    r = subprocess.run([hook, 'api:2', 'command:add', f'rc:{rc}', f'data:{tmp_path}'], input=line, env=env, capture_output=True, text=True)
+    t, = json.loads(task('rc.hooks=off', 'rc.uda.edate.type=date', 'export').stdout)
+    assert (r.returncode, r.stdout) == (0, '') and t['description'] == 'x' and t['edate'] == t['due']
+    before = (tmp_path / 'undo.data').read_bytes()
+    subprocess.run([hook, 'api:2', f'rc:{rc}', f'data:{tmp_path}'], input=json.dumps(task.export()[0]), env=env, text=True)
+    assert (tmp_path / 'undo.data').read_bytes() == before          # not again and again

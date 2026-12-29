@@ -2,16 +2,16 @@
 # Adds an "effective date" taken from due, scheduled, wait and until, and agenda reports that sort by it
 
 name=agenda-edate
-version=1.1.4
+version=1.2.0
 type=hook
 description=Adds an "effective date" taken from due, scheduled, wait and until, and agenda reports that sort by it
 repo=https://github.com/linuxcaffe/tw-agenda-hook
 base_url=https://raw.githubusercontent.com/linuxcaffe/tw-agenda-hook/master
-files=on-add_agenda.py:hook,on-modify_agenda.py:hook,agenda-edate.install:script,agenda.rc:config,README.md:doc
+files=on-add_zz-agenda.py:hook,on-modify_zz-agenda.py:hook,on-exit_agenda.sh:hook,agenda-edate.install:script,agenda.rc:config,README.md:doc
 included=agenda.rc
 tags=agenda,edate,reports,hook
 
-checksums=69c10bf23e9eb6985859e39e6b124cb075ff27ce8ea838f0de7745c10a95bf7a,69c10bf23e9eb6985859e39e6b124cb075ff27ce8ea838f0de7745c10a95bf7a,f0eaf3a9d6cf9b95b12afea193f3ec043b0347614ed9ead78686102aa2063313,40cada81ee0f6551d543c002217ef2814e95916c7d752966ce20f213511c804f,de5e2daa72a36fd6aa48fb470da50a385fb7c77e4adec046055058ad9dfccf19
+checksums=38da689ad32cf85a7ea779d9d81afe720ae7ffa3af10cc11ffb3897d601a29bf,38da689ad32cf85a7ea779d9d81afe720ae7ffa3af10cc11ffb3897d601a29bf,d0d75e1bc571c83e708690310258b97f2f9e556891d9f1fbfdfbd41d2699ffaf,ea4d1c0a8bf9d06af059f03a31d50aabef0bee595d026002e75ed04b029a4c38,40cada81ee0f6551d543c002217ef2814e95916c7d752966ce20f213511c804f,e8c33966bf8f812b871100d80d7e5effaa598a8a9a102afb8e30233165ac9796
 
 author=Designed by linuxcaffe, original script by bqf
 license=MIT

@@ -1,16 +1,22 @@
 ## tw-agenda-hook
 
-is a taskwarrior extension that provides an edate (effective date) and agenda reports. With this hook installed, tasks can have any combination of scheduled, due, until or wait dates, and can then be sorted by edate (aka agenda) combining all of those into a coherent chronological order. edate is assigned in this order; sched, due, until, wait, the first of these four to exist, is the "effective date".
+is a taskwarrior extension that provides an edate (effective date) and agenda reports. With this hook installed, tasks can have any combination of scheduled, due, until or wait dates, and can then be sorted by edate (aka agenda) combining all of those into a coherent chronological order. 
+
+| The task has | its edate |
+|---|---|
+| scheduled, due or both | the earlier of the two (wait and until don't count) |
+| neither, but wait, until or both | the earlier of those |
+| no dates | none |
+
+tw-web's Agenda and Calendar go by the same rule.
 
 status: Working well, still in testing
 
 caveat: Perpetual Proof of Concept, until a "real programmer" can apply some real expertise, but it worksforme.
 
-see also: needs.txt help file for more detailed how-it-works/ install/ config/ usage/ contrib suggestions.
-
 ### Features
 
-- hook-script automatically generates edate for all new and modified tasks
+- hook-script automatically generates edate for all new and modified tasks, new instances of recurring ones too
 - `task check_edate` works out the edate of every pending task again: when getting started, or when some are wrong
 
 new reports;
@@ -28,7 +34,10 @@ These reports can be used in combination with any other task filters, so that _'
 
 (edate can also be used in your own reports)
 
-#### Planned features
+### Undo
+
+When you complete a recurring task, Taskwarrior 2.7 makes the next one, and its edate is then set as a change of its own.
+So taking that back needs `task undo` twice: the first only takes back the new task's edate.
 
 ### Advantages
 
