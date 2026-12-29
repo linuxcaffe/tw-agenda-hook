@@ -11,7 +11,7 @@ see also: needs.txt help file for more detailed how-it-works/ install/ config/ u
 ### Features
 
 - hook-script automatically generates edate for all new and modified tasks
-- check_edate script provided, to batch-process tasks when getting started
+- `task check_edate` works out the edate of every pending task again: when getting started, or when some are wrong
 
 new reports;
 - agenda

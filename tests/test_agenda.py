@@ -55,3 +55,18 @@ def test_undo_of_a_modify(task):
     task('1', 'modify', 'due:2030-03-01')
     assert task('undo').returncode == 0
     assert task.export()[0]['edate'] == before[0]['edate']
+
+
+def test_check_edate_works_them_all_out_again(task, tmp_path):
+    alias = next(l for l in (REPO / 'agenda.rc').read_text().splitlines() if l.startswith('alias.check_edate='))
+    with (tmp_path / 'taskrc').open('a') as f:
+        f.write(f'bulk=0\n{alias}\n')
+    task('rc.hooks=off', 'add', 'none', 'due:2030-01-31')
+    task('rc.hooks=off', 'add', 'stale', 'due:2030-01-31', 'edate:2020-01-01')
+    task('rc.hooks=off', 'add', 'left', 'edate:2020-01-01')
+    task('rc.hooks=off', 'add', 'dateless')
+    task('check_edate')
+    got = {t['description']: t for t in task.export()}
+    assert got['none']['edate'] == got['none']['due'] and got['stale']['edate'] == got['stale']['due']
+    assert 'edate' not in got['left'] and 'edate' not in got['dateless']
+    assert not any(t.get('tags') for t in got.values())
